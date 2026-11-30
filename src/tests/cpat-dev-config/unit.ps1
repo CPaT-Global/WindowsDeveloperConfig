@@ -5,6 +5,13 @@ Set-StrictMode -Version Latest
 . (Join-Path $PSScriptRoot '..\..\cpat-dev-config\setup-baseline.ps1')
 . (Join-Path $PSScriptRoot '..\..\cpat-dev-config\install.ps1')
 
+$config = Get-Content -LiteralPath (Join-Path $PSScriptRoot '..\..\cpat-dev-config\dev-config.winget') -Raw
+Assert-True ($config -match 'id:\s*Microsoft\.DotNet\.SDK\.11') 'CPaT overlay should install .NET SDK 11'
+Assert-True ($config -notmatch 'id:\s*Docker\.DockerDesktop') 'CPaT overlay should not install Docker Desktop'
+Assert-True ($config -match 'id:\s*CoreyButler\.NVMforWindows') 'CPaT overlay should install NVM for Windows'
+Assert-True ($config -match 'nvmExe install 24') 'CPaT overlay should install Node.js 24 through NVM'
+Assert-True ($config -notmatch 'id:\s*OpenJS\.NodeJS\.LTS') 'CPaT overlay should remove the standalone Node.js package'
+
 $script:signatureStatus = 'Valid'
 $script:signer = [pscustomobject]@{
     Subject = 'CN=Microsoft Corporation, O=Microsoft Corporation, L=Redmond, S=Washington, C=US'
@@ -86,12 +93,12 @@ if (Test-Path -LiteralPath (Join-Path $PSScriptRoot 'fail.txt')) { throw 'Overla
     Assert-ThrowsLike { Invoke-CPaTDevConfig -ConfigRoot $configRoot } '*pending reboot/resume*' 'Do not apply the overlay while Microsoft has a pending resume'
     Assert-True (-not (Test-Path -LiteralPath $events)) 'Pending baseline should prevent overlay execution'
     $script:resumePending = $false
-    $script:missingCommand = 'npm'
-    Assert-ThrowsLike { Invoke-CPaTDevConfig -ConfigRoot $configRoot } "*Baseline tool 'npm' was not found*" 'Reject an incomplete baseline'
+    $script:missingCommand = 'dotnet'
+    Assert-ThrowsLike { Invoke-CPaTDevConfig -ConfigRoot $configRoot } "*Baseline tool 'dotnet' was not found*" 'Reject an incomplete baseline'
     Assert-Equal ((Get-Content -LiteralPath $events) -join ',') 'refresh' 'Missing prerequisites should prevent configuration'
 
     Remove-Item -LiteralPath $events
-    $script:missingCommand = ''
+    $script:missingCommand = 'npm'
     $output = @(Invoke-CPaTDevConfig -ConfigRoot $configRoot)
     Assert-Equal ((Get-Content -LiteralPath $events) -join ',') 'refresh,overlay:cpat-dev-config' 'Refresh PATH before applying only the CPaT overlay'
     Assert-Equal $output[-1] 'INSTALL_OK: cpat-dev-config' 'Emit success only after the overlay completes'

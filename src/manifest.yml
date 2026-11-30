@@ -484,9 +484,9 @@ flows:
 
   - id: cpat-dev-config
     name: CPaT Dev Config
-    description: CPaT developer additions; run the pinned Microsoft Full baseline first
+    description: CPaT additions with .NET 11 and NVM-managed Node.js 24; run the pinned Microsoft Full baseline first
     category: user-experience
-    tags: [user-experience, cpat, calm-os, distraction-free, taskbar, wsl, ubuntu]
+    tags: [user-experience, cpat, calm-os, distraction-free, taskbar, wsl, ubuntu, dotnet, node, nvm]
     icon: 🧘
     onboardingUrl: https://dev.windows.com
     # Two explicit steps: cpat-dev-config/setup-baseline.ps1 runs Microsoft's

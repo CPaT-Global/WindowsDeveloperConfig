@@ -225,8 +225,165 @@ resources:
   metadata:
     description: Install Bun (JavaScript runtime and package manager)
     securityContext: elevated
+- type: Microsoft.WinGet/Package
+  name: DotnetSdk11
+  properties:
+    id: Microsoft.DotNet.SDK.11
+    source: winget
+    useLatest: true
+    installMode: silent
+    acceptAgreements: true
+  metadata:
+    description: Install .NET SDK 11
+    securityContext: elevated
+- type: Microsoft.DSC.Transitional/PowerShellScript
+  name: RemoveStandaloneNode
+  properties:
+    getScript: |
+      $winget = Get-Command winget -ErrorAction Stop
+      $installed = & $winget.Source list --id OpenJS.NodeJS.LTS --exact --disable-interactivity --accept-source-agreements 2>&1
+      if ($LASTEXITCODE -ne 0) {
+        throw "Failed to query standalone Node.js installation (exit code $LASTEXITCODE): $($installed -join ' ')"
+      }
+      return @{ installed = [bool]($installed -match 'OpenJS\.NodeJS\.LTS') }
+    testScript: |
+      $winget = Get-Command winget -ErrorAction Stop
+      $installed = & $winget.Source list --id OpenJS.NodeJS.LTS --exact --disable-interactivity --accept-source-agreements 2>&1
+      if ($LASTEXITCODE -ne 0) {
+        throw "Failed to query standalone Node.js installation (exit code $LASTEXITCODE): $($installed -join ' ')"
+      }
+      return -not [bool]($installed -match 'OpenJS\.NodeJS\.LTS')
+    setScript: |
+      $ErrorActionPreference = 'Stop'
+      $winget = Get-Command winget -ErrorAction Stop
+      $installed = & $winget.Source list --id OpenJS.NodeJS.LTS --exact --disable-interactivity --accept-source-agreements 2>&1
+      if ($LASTEXITCODE -ne 0) {
+        throw "Failed to query standalone Node.js installation (exit code $LASTEXITCODE): $($installed -join ' ')"
+      }
+      if ($installed -match 'OpenJS\.NodeJS\.LTS') {
+        $result = & $winget.Source uninstall --id OpenJS.NodeJS.LTS --exact --silent --disable-interactivity --accept-source-agreements 2>&1
+        if ($LASTEXITCODE -ne 0) {
+          throw "Failed to uninstall standalone Node.js (exit code $LASTEXITCODE): $($result -join ' ')"
+        }
+      }
+      $remaining = & $winget.Source list --id OpenJS.NodeJS.LTS --exact --disable-interactivity --accept-source-agreements 2>&1
+      if ($LASTEXITCODE -ne 0 -or $remaining -match 'OpenJS\.NodeJS\.LTS') {
+        throw "Standalone Node.js remains installed or could not be verified: $($remaining -join ' ')"
+      }
+  metadata:
+    description: Remove the baseline standalone Node.js installation
+- type: Microsoft.DSC.Transitional/PowerShellScript
+  name: RemoveDockerDesktop
+  properties:
+    getScript: |
+      $winget = Get-Command winget -ErrorAction Stop
+      $installed = & $winget.Source list --id Docker.DockerDesktop --exact --disable-interactivity --accept-source-agreements 2>&1
+      if ($LASTEXITCODE -ne 0) {
+        throw "Failed to query Docker Desktop installation (exit code $LASTEXITCODE): $($installed -join ' ')"
+      }
+      return @{ installed = [bool]($installed -match 'Docker\.DockerDesktop') }
+    testScript: |
+      $winget = Get-Command winget -ErrorAction Stop
+      $installed = & $winget.Source list --id Docker.DockerDesktop --exact --disable-interactivity --accept-source-agreements 2>&1
+      if ($LASTEXITCODE -ne 0) {
+        throw "Failed to query Docker Desktop installation (exit code $LASTEXITCODE): $($installed -join ' ')"
+      }
+      return -not [bool]($installed -match 'Docker\.DockerDesktop')
+    setScript: |
+      $ErrorActionPreference = 'Stop'
+      $winget = Get-Command winget -ErrorAction Stop
+      $installed = & $winget.Source list --id Docker.DockerDesktop --exact --disable-interactivity --accept-source-agreements 2>&1
+      if ($LASTEXITCODE -ne 0) {
+        throw "Failed to query Docker Desktop installation (exit code $LASTEXITCODE): $($installed -join ' ')"
+      }
+      if ($installed -match 'Docker\.DockerDesktop') {
+        $result = & $winget.Source uninstall --id Docker.DockerDesktop --exact --silent --disable-interactivity --accept-source-agreements 2>&1
+        if ($LASTEXITCODE -ne 0) {
+          throw "Failed to uninstall Docker Desktop (exit code $LASTEXITCODE): $($result -join ' ')"
+        }
+      }
+      $remaining = & $winget.Source list --id Docker.DockerDesktop --exact --disable-interactivity --accept-source-agreements 2>&1
+      if ($LASTEXITCODE -ne 0 -or $remaining -match 'Docker\.DockerDesktop') {
+        throw "Docker Desktop remains installed or could not be verified: $($remaining -join ' ')"
+      }
+  metadata:
+    description: Uninstall Docker Desktop if present
+- type: Microsoft.WinGet/Package
+  name: NVMforNode
+  dependsOn:
+    - RemoveStandaloneNode
+  properties:
+    id: CoreyButler.NVMforWindows
+    source: winget
+    useLatest: true
+    installMode: silent
+    acceptAgreements: true
+  metadata:
+    description: Install NVM for Windows
+    securityContext: elevated
+- type: Microsoft.DSC.Transitional/PowerShellScript
+  name: InstallNode24WithNVM
+  dependsOn:
+    - NVMforNode
+  properties:
+    getScript: |
+      $machineEnv = Get-ItemProperty 'HKLM:\SYSTEM\CurrentControlSet\Control\Session Manager\Environment' -ErrorAction SilentlyContinue
+      $nodeLink = if ($env:NVM_SYMLINK) { $env:NVM_SYMLINK } elseif ($machineEnv.NVM_SYMLINK) { $machineEnv.NVM_SYMLINK } else { Join-Path $env:ProgramFiles 'nodejs' }
+      $nodeExe = Join-Path $nodeLink 'node.exe'
+      $version = if (Test-Path $nodeExe) { & $nodeExe --version 2>$null } else { '' }
+      return @{ nodeVersion = [string]$version }
+    testScript: |
+      $machineEnv = Get-ItemProperty 'HKLM:\SYSTEM\CurrentControlSet\Control\Session Manager\Environment' -ErrorAction SilentlyContinue
+      $nodeLink = if ($env:NVM_SYMLINK) { $env:NVM_SYMLINK } elseif ($machineEnv.NVM_SYMLINK) { $machineEnv.NVM_SYMLINK } else { Join-Path $env:ProgramFiles 'nodejs' }
+      $nodeExe = Join-Path $nodeLink 'node.exe'
+      if (-not (Test-Path $nodeExe)) { return $false }
+      $version = & $nodeExe --version 2>$null
+      return ([string]$version -match '^v24\.')
+    setScript: |
+      $ErrorActionPreference = 'Stop'
+      $machineEnv = Get-ItemProperty 'HKLM:\SYSTEM\CurrentControlSet\Control\Session Manager\Environment' -ErrorAction SilentlyContinue
+      $nvmHome = if ($env:NVM_HOME) { $env:NVM_HOME } elseif ($machineEnv.NVM_HOME) { [Environment]::ExpandEnvironmentVariables($machineEnv.NVM_HOME) } else { Join-Path $env:APPDATA 'nvm' }
+      $nvmExe = Join-Path $nvmHome 'nvm.exe'
+      if (-not (Test-Path $nvmExe)) {
+        throw "NVM for Windows was not found at '$nvmExe' after package installation."
+      }
+
+      $versions = & $nvmExe list 2>&1
+      if ($LASTEXITCODE -ne 0) { throw "nvm list failed: $($versions -join ' ')" }
+      $nodeVersion = $null
+      foreach ($line in $versions) {
+        if ([string]$line -match '(?<!\d)(24\.\d+\.\d+)(?!\d)') {
+          $nodeVersion = $Matches[1]
+          break
+        }
+      }
+      if (-not $nodeVersion) {
+        $result = & $nvmExe install 24 2>&1
+        if ($LASTEXITCODE -ne 0) { throw "nvm install 24 failed: $($result -join ' ')" }
+        $versions = & $nvmExe list 2>&1
+        if ($LASTEXITCODE -ne 0) { throw "nvm list failed after installing Node.js 24: $($versions -join ' ')" }
+        foreach ($line in $versions) {
+          if ([string]$line -match '(?<!\d)(24\.\d+\.\d+)(?!\d)') {
+            $nodeVersion = $Matches[1]
+            break
+          }
+        }
+      }
+      if (-not $nodeVersion) { throw 'NVM did not report an installed Node.js 24 version after nvm install 24.' }
+
+      $result = & $nvmExe use $nodeVersion 2>&1
+      if ($LASTEXITCODE -ne 0) { throw "nvm use $nodeVersion failed: $($result -join ' ')" }
+      $nodeLink = if ($env:NVM_SYMLINK) { $env:NVM_SYMLINK } elseif ($machineEnv.NVM_SYMLINK) { [Environment]::ExpandEnvironmentVariables($machineEnv.NVM_SYMLINK) } else { Join-Path $env:ProgramFiles 'nodejs' }
+      $nodeExe = Join-Path $nodeLink 'node.exe'
+      if (-not (Test-Path $nodeExe)) { throw "Node.js executable was not found at '$nodeExe' after nvm use." }
+      $actualVersion = & $nodeExe --version 2>$null
+      if ([string]$actualVersion -notmatch '^v24\.') { throw "Expected Node.js 24 after nvm use, found '$actualVersion'." }
+  metadata:
+    description: Install and activate Node.js 24 through NVM
 - type: Microsoft.DSC.Transitional/PowerShellScript
   name: PlaywrightChromiumBootstrap
+  dependsOn:
+    - InstallNode24WithNVM
   properties:
     getScript: |
       $playwrightCmd = Get-Command playwright -ErrorAction SilentlyContinue
@@ -255,8 +412,11 @@ resources:
     setScript: |
       $ErrorActionPreference = 'Stop'
 
-      $npm = Get-Command npm -ErrorAction Stop
-      & $npm.Source install --global playwright
+      $machineEnv = Get-ItemProperty 'HKLM:\SYSTEM\CurrentControlSet\Control\Session Manager\Environment' -ErrorAction SilentlyContinue
+      $nodeLink = if ($env:NVM_SYMLINK) { $env:NVM_SYMLINK } elseif ($machineEnv.NVM_SYMLINK) { [Environment]::ExpandEnvironmentVariables($machineEnv.NVM_SYMLINK) } else { Join-Path $env:ProgramFiles 'nodejs' }
+      $npm = Join-Path $nodeLink 'npm.cmd'
+      if (-not (Test-Path $npm)) { throw "npm was not found at '$npm' after activating Node.js 24 through NVM." }
+      & $npm install --global playwright
       if ($LASTEXITCODE -ne 0) {
         throw "Failed to install Playwright npm package (exit code $LASTEXITCODE)."
       }
@@ -289,17 +449,6 @@ resources:
     acceptAgreements: true
   metadata:
     description: Install Google Chrome
-    securityContext: elevated
-- type: Microsoft.WinGet/Package
-  name: DockerDesktop
-  properties:
-    id: Docker.DockerDesktop
-    source: winget
-    useLatest: true
-    installMode: silent
-    acceptAgreements: true
-  metadata:
-    description: Install Docker Desktop
     securityContext: elevated
 - type: Microsoft.WinGet/Package
   name: ABPStudio
