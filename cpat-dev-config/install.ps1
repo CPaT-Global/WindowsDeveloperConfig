@@ -39,7 +39,7 @@ function Invoke-CPaTDevConfig {
 
     $common = Join-Path $ConfigRoot '..\Workloads\_common'
     & (Join-Path $common 'refresh-path.ps1')
-    foreach ($command in @('git', 'code', 'dotnet', 'npm', 'pwsh')) {
+    foreach ($command in @('git', 'code', 'dotnet', 'pwsh')) {
         if (-not (Get-Command $command -ErrorAction SilentlyContinue)) {
             throw "Baseline tool '$command' was not found. Run cpat-dev-config\setup-baseline.ps1 and let Microsoft setup finish first."
         }
