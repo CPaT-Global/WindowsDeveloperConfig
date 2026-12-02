@@ -242,33 +242,41 @@ resources:
     getScript: |
       $winget = Get-Command winget -ErrorAction Stop
       $installed = & $winget.Source list --id OpenJS.NodeJS.LTS --exact --disable-interactivity --accept-source-agreements 2>&1
-      if ($LASTEXITCODE -ne 0) {
-        throw "Failed to query standalone Node.js installation (exit code $LASTEXITCODE): $($installed -join ' ')"
+      $queryExitCode = $LASTEXITCODE
+      if ($queryExitCode -notin @(0, -1978335212)) {
+        throw "Failed to query standalone Node.js installation (exit code $queryExitCode): $($installed -join ' ')"
       }
-      return @{ installed = [bool]($installed -match 'OpenJS\.NodeJS\.LTS') }
+      return @{ installed = ($queryExitCode -eq 0 -and [bool]($installed -match 'OpenJS\.NodeJS\.LTS')) }
     testScript: |
       $winget = Get-Command winget -ErrorAction Stop
       $installed = & $winget.Source list --id OpenJS.NodeJS.LTS --exact --disable-interactivity --accept-source-agreements 2>&1
-      if ($LASTEXITCODE -ne 0) {
-        throw "Failed to query standalone Node.js installation (exit code $LASTEXITCODE): $($installed -join ' ')"
+      $queryExitCode = $LASTEXITCODE
+      if ($queryExitCode -notin @(0, -1978335212)) {
+        throw "Failed to query standalone Node.js installation (exit code $queryExitCode): $($installed -join ' ')"
       }
-      return -not [bool]($installed -match 'OpenJS\.NodeJS\.LTS')
+      return ($queryExitCode -ne 0 -or -not [bool]($installed -match 'OpenJS\.NodeJS\.LTS'))
     setScript: |
       $ErrorActionPreference = 'Stop'
       $winget = Get-Command winget -ErrorAction Stop
       $installed = & $winget.Source list --id OpenJS.NodeJS.LTS --exact --disable-interactivity --accept-source-agreements 2>&1
-      if ($LASTEXITCODE -ne 0) {
-        throw "Failed to query standalone Node.js installation (exit code $LASTEXITCODE): $($installed -join ' ')"
+      $queryExitCode = $LASTEXITCODE
+      if ($queryExitCode -notin @(0, -1978335212)) {
+        throw "Failed to query standalone Node.js installation (exit code $queryExitCode): $($installed -join ' ')"
       }
-      if ($installed -match 'OpenJS\.NodeJS\.LTS') {
+      if ($queryExitCode -eq 0 -and $installed -match 'OpenJS\.NodeJS\.LTS') {
         $result = & $winget.Source uninstall --id OpenJS.NodeJS.LTS --exact --silent --disable-interactivity --accept-source-agreements 2>&1
-        if ($LASTEXITCODE -ne 0) {
-          throw "Failed to uninstall standalone Node.js (exit code $LASTEXITCODE): $($result -join ' ')"
+        $uninstallExitCode = $LASTEXITCODE
+        if ($uninstallExitCode -notin @(0, -1978335212)) {
+          throw "Failed to uninstall standalone Node.js (exit code $uninstallExitCode): $($result -join ' ')"
         }
       }
       $remaining = & $winget.Source list --id OpenJS.NodeJS.LTS --exact --disable-interactivity --accept-source-agreements 2>&1
-      if ($LASTEXITCODE -ne 0 -or $remaining -match 'OpenJS\.NodeJS\.LTS') {
-        throw "Standalone Node.js remains installed or could not be verified: $($remaining -join ' ')"
+      $remainingExitCode = $LASTEXITCODE
+      if ($remainingExitCode -notin @(0, -1978335212)) {
+        throw "Failed to verify standalone Node.js removal (exit code $remainingExitCode): $($remaining -join ' ')"
+      }
+      if ($remainingExitCode -eq 0 -and $remaining -match 'OpenJS\.NodeJS\.LTS') {
+        throw "Standalone Node.js remains installed: $($remaining -join ' ')"
       }
   metadata:
     description: Remove the baseline standalone Node.js installation
@@ -278,53 +286,145 @@ resources:
     getScript: |
       $winget = Get-Command winget -ErrorAction Stop
       $installed = & $winget.Source list --id Docker.DockerDesktop --exact --disable-interactivity --accept-source-agreements 2>&1
-      if ($LASTEXITCODE -ne 0) {
-        throw "Failed to query Docker Desktop installation (exit code $LASTEXITCODE): $($installed -join ' ')"
+      $queryExitCode = $LASTEXITCODE
+      if ($queryExitCode -notin @(0, -1978335212)) {
+        throw "Failed to query Docker Desktop installation (exit code $queryExitCode): $($installed -join ' ')"
       }
-      return @{ installed = [bool]($installed -match 'Docker\.DockerDesktop') }
+      return @{ installed = ($queryExitCode -eq 0 -and [bool]($installed -match 'Docker\.DockerDesktop')) }
     testScript: |
       $winget = Get-Command winget -ErrorAction Stop
       $installed = & $winget.Source list --id Docker.DockerDesktop --exact --disable-interactivity --accept-source-agreements 2>&1
-      if ($LASTEXITCODE -ne 0) {
-        throw "Failed to query Docker Desktop installation (exit code $LASTEXITCODE): $($installed -join ' ')"
+      $queryExitCode = $LASTEXITCODE
+      if ($queryExitCode -notin @(0, -1978335212)) {
+        throw "Failed to query Docker Desktop installation (exit code $queryExitCode): $($installed -join ' ')"
       }
-      return -not [bool]($installed -match 'Docker\.DockerDesktop')
+      return ($queryExitCode -ne 0 -or -not [bool]($installed -match 'Docker\.DockerDesktop'))
     setScript: |
       $ErrorActionPreference = 'Stop'
       $winget = Get-Command winget -ErrorAction Stop
       $installed = & $winget.Source list --id Docker.DockerDesktop --exact --disable-interactivity --accept-source-agreements 2>&1
-      if ($LASTEXITCODE -ne 0) {
-        throw "Failed to query Docker Desktop installation (exit code $LASTEXITCODE): $($installed -join ' ')"
+      $queryExitCode = $LASTEXITCODE
+      if ($queryExitCode -notin @(0, -1978335212)) {
+        throw "Failed to query Docker Desktop installation (exit code $queryExitCode): $($installed -join ' ')"
       }
-      if ($installed -match 'Docker\.DockerDesktop') {
+      if ($queryExitCode -eq 0 -and $installed -match 'Docker\.DockerDesktop') {
         $result = & $winget.Source uninstall --id Docker.DockerDesktop --exact --silent --disable-interactivity --accept-source-agreements 2>&1
-        if ($LASTEXITCODE -ne 0) {
-          throw "Failed to uninstall Docker Desktop (exit code $LASTEXITCODE): $($result -join ' ')"
+        $uninstallExitCode = $LASTEXITCODE
+        if ($uninstallExitCode -notin @(0, -1978335212)) {
+          throw "Failed to uninstall Docker Desktop (exit code $uninstallExitCode): $($result -join ' ')"
         }
       }
       $remaining = & $winget.Source list --id Docker.DockerDesktop --exact --disable-interactivity --accept-source-agreements 2>&1
-      if ($LASTEXITCODE -ne 0 -or $remaining -match 'Docker\.DockerDesktop') {
-        throw "Docker Desktop remains installed or could not be verified: $($remaining -join ' ')"
+      $remainingExitCode = $LASTEXITCODE
+      if ($remainingExitCode -notin @(0, -1978335212)) {
+        throw "Failed to verify Docker Desktop removal (exit code $remainingExitCode): $($remaining -join ' ')"
+      }
+      if ($remainingExitCode -eq 0 -and $remaining -match 'Docker\.DockerDesktop') {
+        throw "Docker Desktop remains installed: $($remaining -join ' ')"
       }
   metadata:
     description: Uninstall Docker Desktop if present
-- type: Microsoft.WinGet/Package
+- type: Microsoft.DSC.Transitional/PowerShellScript
   name: NVMforNode
   dependsOn:
-    - RemoveStandaloneNode
+    - "[resourceId('Microsoft.DSC.Transitional/PowerShellScript', 'RemoveStandaloneNode')]"
   properties:
-    id: CoreyButler.NVMforWindows
-    source: winget
-    useLatest: true
-    installMode: silent
-    acceptAgreements: true
+    getScript: |
+      $desiredHome = Join-Path $env:ProgramData 'nvm'
+      $machineEnv = Get-ItemProperty 'HKLM:\SYSTEM\CurrentControlSet\Control\Session Manager\Environment' -ErrorAction SilentlyContinue
+      $currentHome = if ($machineEnv.NVM_HOME) { [Environment]::ExpandEnvironmentVariables($machineEnv.NVM_HOME) } else { '' }
+      return @{
+        nvmHome = [string]$currentHome
+        desiredHome = $desiredHome
+        executablePresent = Test-Path (Join-Path $desiredHome 'nvm.exe')
+      }
+    testScript: |
+      $desiredHome = Join-Path $env:ProgramData 'nvm'
+      $machineEnv = Get-ItemProperty 'HKLM:\SYSTEM\CurrentControlSet\Control\Session Manager\Environment' -ErrorAction SilentlyContinue
+      $currentHome = if ($machineEnv.NVM_HOME) { [Environment]::ExpandEnvironmentVariables($machineEnv.NVM_HOME) } else { '' }
+      $settingsPath = Join-Path $desiredHome 'settings.txt'
+      $settings = if (Test-Path $settingsPath) { Get-Content -LiteralPath $settingsPath -Raw } else { '' }
+      return (
+        [string]::Equals($currentHome.TrimEnd('\'), $desiredHome, [StringComparison]::OrdinalIgnoreCase) -and
+        (Test-Path (Join-Path $desiredHome 'nvm.exe')) -and
+        $settings -match "(?im)^root:\s*$([regex]::Escape($desiredHome))\s*$"
+      )
+    setScript: |
+      $ErrorActionPreference = 'Stop'
+      $desiredHome = Join-Path $env:ProgramData 'nvm'
+      $machineKey = 'HKLM:\SYSTEM\CurrentControlSet\Control\Session Manager\Environment'
+      $machineEnv = Get-ItemProperty $machineKey -ErrorAction SilentlyContinue
+      $oldHome = if ($machineEnv.NVM_HOME) { [Environment]::ExpandEnvironmentVariables($machineEnv.NVM_HOME) } else { '' }
+      $activeVersion = ''
+      $staging = Join-Path $env:TEMP "cpat-nvm-migration-$([guid]::NewGuid().ToString('N'))"
+
+      try {
+        if ($oldHome -and
+            -not [string]::Equals($oldHome.TrimEnd('\'), $desiredHome, [StringComparison]::OrdinalIgnoreCase) -and
+            (Test-Path $oldHome)) {
+          New-Item -ItemType Directory -Path $staging -Force | Out-Null
+          $oldNvm = Join-Path $oldHome 'nvm.exe'
+          if (Test-Path $oldNvm) {
+            $current = & $oldNvm current 2>$null
+            if ($LASTEXITCODE -eq 0 -and $current -match '(\d+\.\d+\.\d+)') {
+              $activeVersion = $Matches[1]
+            }
+          }
+          Get-ChildItem -LiteralPath $oldHome -Directory -Force |
+            Where-Object { $_.Name -match '^v?\d+\.\d+\.\d+$' } |
+            ForEach-Object { Copy-Item -LiteralPath $_.FullName -Destination $staging -Recurse -Force }
+        }
+
+        $winget = Get-Command winget -ErrorAction Stop
+        $override = "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /SP- /DIR=`"$desiredHome`""
+        $result = & $winget.Source install --id CoreyButler.NVMforWindows --exact --source winget --force --silent `
+          --accept-package-agreements --accept-source-agreements --disable-interactivity --override $override 2>&1
+        if ($LASTEXITCODE -ne 0) {
+          throw "NVM for Windows global repair failed (exit code $LASTEXITCODE): $($result -join ' ')"
+        }
+
+        if (Test-Path $staging) {
+          Get-ChildItem -LiteralPath $staging -Directory -Force |
+            ForEach-Object { Copy-Item -LiteralPath $_.FullName -Destination $desiredHome -Recurse -Force }
+        }
+
+        $nvmExe = Join-Path $desiredHome 'nvm.exe'
+        if (-not (Test-Path $nvmExe)) {
+          throw "NVM for Windows was not installed at '$desiredHome'."
+        }
+
+        $symlinkPath = [Environment]::GetEnvironmentVariable('NVM_SYMLINK', 'Machine')
+        if (-not $symlinkPath) { $symlinkPath = 'C:\nvm4w\nodejs' }
+        $settings = "root: $desiredHome`r`npath: $symlinkPath`r`n"
+        Set-Content -LiteralPath (Join-Path $desiredHome 'settings.txt') -Value $settings -Encoding ASCII
+        [Environment]::SetEnvironmentVariable('NVM_HOME', $desiredHome, 'Machine')
+        [Environment]::SetEnvironmentVariable('NVM_SYMLINK', $symlinkPath, 'Machine')
+
+        if ($activeVersion) {
+          $useResult = & $nvmExe use $activeVersion 2>&1
+          if ($LASTEXITCODE -ne 0) {
+            throw "NVM could not reactivate Node.js $activeVersion after migration: $($useResult -join ' ')"
+          }
+        }
+
+        if ($oldHome -and
+            -not [string]::Equals($oldHome.TrimEnd('\'), $desiredHome, [StringComparison]::OrdinalIgnoreCase) -and
+            $oldHome -match '^C:\\Users\\[^\\]+\\.+[\\/]nvm$' -and
+            (Test-Path $oldHome)) {
+          Remove-Item -LiteralPath $oldHome -Recurse -Force
+        }
+      } finally {
+        if (Test-Path $staging) {
+          Remove-Item -LiteralPath $staging -Recurse -Force
+        }
+      }
   metadata:
-    description: Install NVM for Windows
+    description: Repair NVM for Windows into the shared ProgramData location
     securityContext: elevated
 - type: Microsoft.DSC.Transitional/PowerShellScript
   name: InstallNode24WithNVM
   dependsOn:
-    - NVMforNode
+    - "[resourceId('Microsoft.DSC.Transitional/PowerShellScript', 'NVMforNode')]"
   properties:
     getScript: |
       $machineEnv = Get-ItemProperty 'HKLM:\SYSTEM\CurrentControlSet\Control\Session Manager\Environment' -ErrorAction SilentlyContinue
@@ -342,7 +442,7 @@ resources:
     setScript: |
       $ErrorActionPreference = 'Stop'
       $machineEnv = Get-ItemProperty 'HKLM:\SYSTEM\CurrentControlSet\Control\Session Manager\Environment' -ErrorAction SilentlyContinue
-      $nvmHome = if ($env:NVM_HOME) { $env:NVM_HOME } elseif ($machineEnv.NVM_HOME) { [Environment]::ExpandEnvironmentVariables($machineEnv.NVM_HOME) } else { Join-Path $env:APPDATA 'nvm' }
+      $nvmHome = if ($machineEnv.NVM_HOME) { [Environment]::ExpandEnvironmentVariables($machineEnv.NVM_HOME) } elseif ($env:NVM_HOME) { $env:NVM_HOME } else { Join-Path $env:ProgramData 'nvm' }
       $nvmExe = Join-Path $nvmHome 'nvm.exe'
       if (-not (Test-Path $nvmExe)) {
         throw "NVM for Windows was not found at '$nvmExe' after package installation."
@@ -383,7 +483,7 @@ resources:
 - type: Microsoft.DSC.Transitional/PowerShellScript
   name: PlaywrightChromiumBootstrap
   dependsOn:
-    - InstallNode24WithNVM
+    - "[resourceId('Microsoft.DSC.Transitional/PowerShellScript', 'InstallNode24WithNVM')]"
   properties:
     getScript: |
       $playwrightCmd = Get-Command playwright -ErrorAction SilentlyContinue

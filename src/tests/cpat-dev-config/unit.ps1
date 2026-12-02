@@ -8,9 +8,13 @@ Set-StrictMode -Version Latest
 $config = Get-Content -LiteralPath (Join-Path $PSScriptRoot '..\..\cpat-dev-config\dev-config.winget') -Raw
 Assert-True ($config -match 'id:\s*Microsoft\.DotNet\.SDK\.11') 'CPaT overlay should install .NET SDK 11'
 Assert-True ($config -notmatch 'id:\s*Docker\.DockerDesktop') 'CPaT overlay should not install Docker Desktop'
-Assert-True ($config -match 'id:\s*CoreyButler\.NVMforWindows') 'CPaT overlay should install NVM for Windows'
+Assert-True ($config -match 'CoreyButler\.NVMforWindows') 'CPaT overlay should configure NVM for Windows'
+Assert-True ($config -match "\`$desiredHome = Join-Path \`$env:ProgramData 'nvm'") 'CPaT overlay should migrate NVM to a shared location'
+Assert-True ($config -match 'Remove-Item -LiteralPath \$oldHome -Recurse -Force') 'CPaT overlay should remove the migrated per-user NVM directory'
 Assert-True ($config -match 'nvmExe install 24') 'CPaT overlay should install Node.js 24 through NVM'
 Assert-True ($config -notmatch 'id:\s*OpenJS\.NodeJS\.LTS') 'CPaT overlay should remove the standalone Node.js package'
+Assert-True (($config -match 'OpenJS\.NodeJS\.LTS' ) -and ($config -match 'Docker\.DockerDesktop') -and
+    ($config -match '-1978335212')) 'Removal resources should treat absent packages as desired state'
 
 $script:signatureStatus = 'Valid'
 $script:signer = [pscustomobject]@{
