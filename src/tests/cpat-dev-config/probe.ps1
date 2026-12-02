@@ -26,6 +26,18 @@ if ($LASTEXITCODE -ne 0) {
     throw "git --version exited with code $LASTEXITCODE"
 }
 
+$machineEnvironment = Get-ItemProperty 'HKLM:\SYSTEM\CurrentControlSet\Control\Session Manager\Environment' -ErrorAction Stop
+$expectedNvmHome = Join-Path $env:ProgramData 'nvm'
+$actualNvmHome = [Environment]::ExpandEnvironmentVariables($machineEnvironment.NVM_HOME)
+if (-not [string]::Equals($actualNvmHome.TrimEnd('\'), $expectedNvmHome, [StringComparison]::OrdinalIgnoreCase)) {
+    throw "NVM_HOME was '$actualNvmHome'; expected the shared path '$expectedNvmHome'"
+}
+$null = Get-Command nvm -ErrorAction Stop
+$null = & nvm version
+if ($LASTEXITCODE -ne 0) {
+    throw "nvm version exited with code $LASTEXITCODE"
+}
+
 $uninstallRoots = @(
     'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\*',
     'HKLM:\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\*'

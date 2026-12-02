@@ -64,7 +64,7 @@ The DSC file alone is an overlay, not a complete workstation setup. Prefer
 
 | Area | Additions |
 | --- | --- |
-| Development tools | .NET SDK 11, TortoiseGit, Aspire CLI, Bruno, UniGetUI, Bun, NVM for Windows with Node.js 24, ABP Studio |
+| Development tools | .NET SDK 11, TortoiseGit, Aspire CLI, Bruno, UniGetUI, Bun, globally repaired NVM for Windows with Node.js 24, ABP Studio |
 | Browser and VPN | Google Chrome, WireGuard |
 | Shell utilities | glow, ripgrep, fd, jq, bat, fzf, git-delta |
 | VS Code | Windows 11 Explorer context menu registration; GitHub Pull Requests, Aspire, Containers, C# Dev Kit, C#, .NET Install Tool, Playwright, and Dev Containers extensions |
@@ -75,8 +75,11 @@ The DSC file alone is an overlay, not a complete workstation setup. Prefer
 Microsoft supplies PowerShell 7, Git, GitHub CLI, Azure CLI, Copilot, VS Code,
 .NET SDK 10, Python 3.14 + uv, Node.js LTS + nvm, Coreutils, Windows App CLI,
 PowerToys, and the shared workstation configuration. The CPaT overlay removes
-the standalone Node.js package, installs NVM for Windows and activates Node.js
-24 through NVM, then installs Playwright. It also adds .NET SDK 11 and does not
+the standalone Node.js package, verifies NVM for Windows uses the shared
+`C:\ProgramData\nvm` location, and activates Node.js 24 through NVM. If the
+Microsoft baseline installed NVM under an administrator profile, the overlay
+migrates its installed Node versions before reinstalling NVM globally. It then
+installs Playwright. It also adds .NET SDK 11 and does not
 install Docker Desktop; if Docker Desktop is already present, the overlay
 uninstalls it. Microsoft's newer Explorer and
 taskbar registry paths, profile management, Terminal setup, and WSL resume logic

@@ -107,9 +107,11 @@ The CPaT installer only applies `dev-config.winget`, which contains company
 additions rather than a duplicate baseline. Its manifest entry intentionally
 omits `configuration` so Command Palette runs the installer and its prerequisite
 checks instead of applying the overlay directly. The overlay removes the
-standalone Node.js package supplied by Microsoft's baseline, installs Node.js 24
-through NVM for Windows, and then configures Playwright. It also installs .NET
-SDK 11 and uninstalls Docker Desktop if present. The QA profile stays standalone.
+standalone Node.js package supplied by Microsoft's baseline, migrates a
+per-administrator NVM for Windows install to the shared `C:\ProgramData\nvm`
+location, installs Node.js 24 through NVM, and then configures Playwright. It
+also installs .NET SDK 11 and uninstalls Docker Desktop if present. The QA
+profile stays standalone.
 Edit `src/cpat-dev-config/` and mirror changes into `cpat-dev-config/`.
 When updating the baseline pin in `setup-baseline.ps1`, use the payload commit
 in Microsoft's published `setup-full.ps1` and test the signed release first.
