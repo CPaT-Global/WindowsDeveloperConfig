@@ -327,7 +327,7 @@ resources:
 - type: Microsoft.DSC.Transitional/PowerShellScript
   name: NVMforNode
   dependsOn:
-    - "[resourceId('Microsoft.DSC.Transitional/PowerShellScript', 'RemoveStandaloneNode')]"
+    - RemoveStandaloneNode
   properties:
     getScript: |
       $desiredHome = Join-Path $env:ProgramData 'nvm'
@@ -424,7 +424,7 @@ resources:
 - type: Microsoft.DSC.Transitional/PowerShellScript
   name: InstallNode24WithNVM
   dependsOn:
-    - "[resourceId('Microsoft.DSC.Transitional/PowerShellScript', 'NVMforNode')]"
+    - NVMforNode
   properties:
     getScript: |
       $machineEnv = Get-ItemProperty 'HKLM:\SYSTEM\CurrentControlSet\Control\Session Manager\Environment' -ErrorAction SilentlyContinue
@@ -447,6 +447,9 @@ resources:
       if (-not (Test-Path $nvmExe)) {
         throw "NVM for Windows was not found at '$nvmExe' after package installation."
       }
+      # The inherited process environment can still hold a pre-migration NVM_HOME; nvm.exe reads it.
+      $env:NVM_HOME = $nvmHome
+      if ($machineEnv.NVM_SYMLINK) { $env:NVM_SYMLINK = [Environment]::ExpandEnvironmentVariables($machineEnv.NVM_SYMLINK) }
 
       $versions = & $nvmExe list 2>&1
       if ($LASTEXITCODE -ne 0) { throw "nvm list failed: $($versions -join ' ')" }
@@ -483,7 +486,7 @@ resources:
 - type: Microsoft.DSC.Transitional/PowerShellScript
   name: PlaywrightChromiumBootstrap
   dependsOn:
-    - "[resourceId('Microsoft.DSC.Transitional/PowerShellScript', 'InstallNode24WithNVM')]"
+    - InstallNode24WithNVM
   properties:
     getScript: |
       $playwrightCmd = Get-Command playwright -ErrorAction SilentlyContinue
